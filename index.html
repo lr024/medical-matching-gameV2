@@ -3,126 +3,319 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Disease & Cure Matching Game</title>
+    <title>Medical Matcher Pro</title>
     <style>
+        :root {
+            --primary: #4a90e2;
+            --success: #48bb78;
+            --error: #f56565;
+            --bg: #f0f4f8;
+            --text: #2d3748;
+        }
+
         body {
-            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
-            background-color: #f0f4f8;
-            color: #333;
-            text-align: center;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
             padding: 20px;
-        }
-        .container { max-width: 800px; margin: auto; }
-        .game-board {
             display: flex;
-            justify-content: space-around;
-            margin-top: 30px;
+            flex-direction: column;
+            align-items: center;
         }
-        .column { width: 45%; display: flex; flex-direction: column; gap: 12px; }
+
+        .game-container {
+            max-width: 900px;
+            width: 100%;
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #edf2f7;
+            padding: 15px 25px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        .timer { font-size: 1.5rem; color: var(--primary); }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            margin-top: 20px;
+        }
+
+        .column { display: flex; flex-direction: column; gap: 12px; }
+
         .card {
             background: white;
-            padding: 15px;
-            border-radius: 10px;
-            border: 2px solid #cbd5e0;
+            padding: 16px;
+            border-radius: 12px;
+            border: 2px solid #e2e8f0;
             cursor: pointer;
+            transition: all 0.2s ease;
             font-weight: 600;
-            transition: 0.2s;
-            user-select: none;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
         }
-        .card:hover { border-color: #3182ce; background: #ebf8ff; }
-        .card.selected { background: #3182ce; color: white; border-color: #2b6cb0; }
-        .card.matched { background: #48bb78; color: white; border-color: #38a169; cursor: default; }
-        .card.wrong { background: #f56565; color: white; border-color: #e53e3e; animation: shake 0.3s; }
+
+        .card:hover {
+            transform: translateY(-2px);
+            border-color: var(--primary);
+            box-shadow: 0 4px 12px rgba(74, 144, 226, 0.1);
+        }
+
+        .card.selected {
+            background: var(--primary);
+            color: white;
+            border-color: #2b6cb0;
+        }
+
+        .card.matched {
+            background: var(--success);
+            color: white;
+            border-color: #38a169;
+            cursor: default;
+            transform: none;
+            opacity: 0.7;
+        }
+
+        .card.wrong {
+            background: var(--error);
+            color: white;
+            border-color: #c53030;
+            animation: shake 0.4s;
+        }
+
         @keyframes shake {
             0%, 100% { transform: translateX(0); }
-            25% { transform: translateX(-5px); }
-            75% { transform: translateX(5px); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
         }
-        #message { font-size: 1.2rem; font-weight: bold; margin: 20px; min-height: 1.5em; }
-        .disclaimer { font-size: 0.8rem; color: #718096; margin-top: 50px; }
+
+        .controls {
+            margin-top: 30px;
+            display: flex;
+            gap: 15px;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: var(--primary);
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        button:hover { opacity: 0.9; }
+
+        .leaderboard {
+            margin-top: 40px;
+            width: 100%;
+            max-width: 400px;
+            border-top: 2px solid #edf2f7;
+            padding-top: 20px;
+        }
+
+        .leaderboard h3 { margin-bottom: 10px; }
+        .entry {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #f7fafc;
+        }
+
+        #message {
+            height: 24px;
+            margin-bottom: 10px;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        @media (max-width: 600px) {
+            .game-board { grid-template-columns: 1fr; gap: 20px; }
+        }
     </style>
 </head>
 <body>
 
-    <div class="container">
-        <h1>Medical Matchmaker</h1>
-        <p>Match the disease to the correct 20th/21st-century treatment.</p>
-        <div id="message">Select a disease to start!</div>
+<div class="game-container">
+    <h1>Medical Matcher Pro</h1>
+    <div id="message">Select a disease to begin the timer!</div>
 
-        <div class="game-board">
-            <div class="column" id="disease-col"></div>
-            <div class="column" id="cure-col"></div>
-        </div>
-        
-        <p class="disclaimer">Note: This is an educational tool. Always consult a healthcare professional for medical advice.</p>
+    <div class="stats-bar">
+        <span>Matches: <span id="match-count">0</span>/10</span>
+        <div class="timer">Time: <span id="seconds">0.0</span>s</div>
     </div>
 
-    <script>
-        const data = [
-            { d: "Hepatitis C", c: "Sofosbuvir" },
-            { d: "HIV/AIDS", c: "Antiretroviral Therapy (ART)" },
-            { d: "Influenza (The Flu)", c: "Oseltamivir (Tamiflu)" },
-            { d: "Herpes Simplex (HSV)", c: "Acyclovir" },
-            { d: "COVID-19", c: "Paxlovid" },
-            { d: "Ebola Virus", c: "Monoclonal Antibodies (Inmazeb)" },
-            { d: "Rabies", c: "Post-Exposure Prophylaxis (PEP)" },
-            { d: "Chickenpox / Shingles", c: "Valacyclovir" },
-            { d: "Hepatitis B", c: "Tenofovir" },
-            { d: "Smallpox", c: "Tecovirimat (TPOXX)" }
-        ];
+    <div class="game-board">
+        <div class="column" id="disease-col"></div>
+        <div class="column" id="cure-col"></div>
+    </div>
 
-        let selD = null, selC = null, matches = 0;
+    <div class="controls">
+        <button onclick="resetGame()">Reset Game</button>
+        <button onclick="clearLeaderboard()" style="background:#a0aec0">Clear Records</button>
+    </div>
 
-        function init() {
-            const dCol = document.getElementById('disease-col');
-            const cCol = document.getElementById('cure-col');
+    <div class="leaderboard">
+        <h3>🏆 Local Top 5 Fastest</h3>
+        <div id="leaderboard-list"></div>
+    </div>
+</div>
+
+<p style="font-size: 0.8rem; color: #718096; margin-top: 20px;">Educational Tool Only. Not Medical Advice.</p>
+
+<script>
+    const data = [
+        { d: "Hepatitis C", c: "Sofosbuvir" },
+        { d: "HIV/AIDS", c: "Antiretroviral Therapy (ART)" },
+        { d: "Influenza (The Flu)", c: "Oseltamivir (Tamiflu)" },
+        { d: "Herpes Simplex (HSV)", c: "Acyclovir" },
+        { d: "COVID-19", c: "Paxlovid" },
+        { d: "Ebola Virus", c: "Monoclonal Antibodies (Inmazeb)" },
+        { d: "Rabies", c: "Post-Exposure Prophylaxis (PEP)" },
+        { d: "Chickenpox / Shingles", c: "Valacyclovir" },
+        { d: "Hepatitis B", c: "Tenofovir" },
+        { d: "Smallpox", c: "Tecovirimat (TPOXX)" }
+    ];
+
+    let selD = null, selC = null, matches = 0;
+    let startTime = null, timerInterval = null;
+    let gameActive = false;
+
+    function init() {
+        const dCol = document.getElementById('disease-col');
+        const cCol = document.getElementById('cure-col');
+        dCol.innerHTML = ''; cCol.innerHTML = '';
+        
+        const shuffledD = [...data].sort(() => Math.random() - 0.5);
+        const shuffledC = [...data].sort(() => Math.random() - 0.5);
+
+        shuffledD.forEach(item => dCol.appendChild(createCard(item.d, item.d, 'd')));
+        shuffledC.forEach(item => cCol.appendChild(createCard(item.c, item.d, 'c')));
+        updateLeaderboardDisplay();
+    }
+
+    function createCard(text, matchId, type) {
+        const el = document.createElement('div');
+        el.className = 'card';
+        el.textContent = text;
+        el.onclick = () => {
+            if (el.classList.contains('matched') || el.classList.contains('wrong')) return;
             
-            const shuffledD = [...data].sort(() => Math.random() - 0.5);
-            const shuffledC = [...data].sort(() => Math.random() - 0.5);
-
-            shuffledD.forEach(item => dCol.appendChild(createCard(item.d, item.d, 'd')));
-            shuffledC.forEach(item => cCol.appendChild(createCard(item.c, item.d, 'c')));
-        }
-
-        function createCard(text, matchId, type) {
-            const el = document.createElement('div');
-            el.className = 'card';
-            el.textContent = text;
-            el.onclick = () => {
-                if (el.classList.contains('matched')) return;
-                
-                if (type === 'd') {
-                    if (selD) selD.classList.remove('selected');
-                    selD = el;
-                } else {
-                    if (selC) selC.classList.remove('selected');
-                    selC = el;
-                }
-                el.classList.add('selected');
-                if (selD && selC) check();
-            };
-            el.dataset.match = matchId;
-            return el;
-        }
-
-        function check() {
-            const msg = document.getElementById('message');
-            if (selD.dataset.match === selC.dataset.match) {
-                selD.className = selC.className = 'card matched';
-                msg.textContent = "Correct Match!";
-                msg.style.color = "#38a169";
-                matches++;
-                if (matches === data.length) msg.textContent = "🎉 You matched them all!";
-            } else {
-                const a = selD, b = selC;
-                a.classList.add('wrong'); b.classList.add('wrong');
-                msg.textContent = "Not quite. Try again!";
-                msg.style.color = "#e53e3e";
-                setTimeout(() => { a.classList.remove('wrong', 'selected'); b.classList.remove('wrong', 'selected'); }, 500);
+            // Start timer on first click
+            if (!gameActive) {
+                gameActive = true;
+                startTime = Date.now();
+                timerInterval = setInterval(updateTimer, 100);
             }
-            selD = selC = null;
+
+            if (type === 'd') {
+                if (selD) selD.classList.remove('selected');
+                selD = el;
+            } else {
+                if (selC) selC.classList.remove('selected');
+                selC = el;
+            }
+            el.classList.add('selected');
+            if (selD && selC) check();
+        };
+        el.dataset.match = matchId;
+        return el;
+    }
+
+    function updateTimer() {
+        const diff = (Date.now() - startTime) / 1000;
+        document.getElementById('seconds').textContent = diff.toFixed(1);
+    }
+
+    function check() {
+        const msg = document.getElementById('message');
+        if (selD.dataset.match === selC.dataset.match) {
+            selD.className = selC.className = 'card matched';
+            msg.textContent = "Correct!";
+            matches++;
+            document.getElementById('match-count').textContent = matches;
+            
+            if (matches === data.length) endGame();
+        } else {
+            const a = selD, b = selC;
+            a.classList.add('wrong'); b.classList.add('wrong');
+            msg.textContent = "Try again!";
+            setTimeout(() => { 
+                a.classList.remove('wrong', 'selected'); 
+                b.classList.remove('wrong', 'selected'); 
+            }, 500);
         }
+        selD = selC = null;
+    }
+
+    function endGame() {
+        clearInterval(timerInterval);
+        gameActive = false;
+        const finalTime = parseFloat(document.getElementById('seconds').textContent);
+        document.getElementById('message').textContent = "🎉 Finished in " + finalTime + "s!";
+        
+        setTimeout(() => {
+            checkLeaderboard(finalTime);
+        }, 500);
+    }
+
+    function checkLeaderboard(time) {
+        let scores = JSON.parse(localStorage.getItem('medScores')) || [];
+        const isTop5 = scores.length < 5 || time < scores[scores.length - 1].time;
+
+        if (isTop5) {
+            const name = prompt("New High Score! Enter your name:");
+            if (name) {
+                scores.push({ name, time });
+                scores.sort((a, b) => a.time - b.time);
+                scores = scores.slice(0, 5);
+                localStorage.setItem('medScores', JSON.stringify(scores));
+                updateLeaderboardDisplay();
+            }
+        }
+    }
+
+    function updateLeaderboardDisplay() {
+        const list = document.getElementById('leaderboard-list');
+        const scores = JSON.parse(localStorage.getItem('medScores')) || [];
+        list.innerHTML = scores.map((s, i) => `
+            <div class="entry">
+                <span>${i + 1}. ${s.name}</span>
+                <span>${s.time}s</span>
+            </div>
+        `).join('') || '<p style="color:#a0aec0">No records yet!</p>';
+    }
+
+    function resetGame() {
+        clearInterval(timerInterval);
+        gameActive = false;
+        matches = 0;
+        document.getElementById('match-count').textContent = '0';
+        document.getElementById('seconds').textContent = '0.0';
+        document.getElementById('message').textContent = "Select a disease to begin!";
         init();
-    </script>
+    }
+
+    function clearLeaderboard() {
+        localStorage.removeItem('medScores');
+        updateLeaderboardDisplay();
+    }
+
+    init();
+</script>
 </body>
 </html>
